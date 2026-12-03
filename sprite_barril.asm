@@ -1,11 +1,36 @@
 # Sprite gerado por tools/sprite2asm.ps1
 # Origem: npc_barrel_1.jpeg  ->  5 x 5 unidades
 # 0xFFFFFFFF = transparente (nao e desenhado)
+#
+# Variacoes de cor: o mesmo sprite com os canais RGB trocados.
+# Ficam em sequencia na memoria (25 words = 100 bytes cada), entao a cor
+# numero N comeca em sprite_barril + N * 100 (ver BARRIL_BYTES/NUM_CORES
+# em main.asm). Cada vez que um barril volta ao ponto inicial ele passa
+# para a proxima cor.
 .data
 .globl sprite_barril
 sprite_barril:
+    # cor 0: azul (original)
     .word 0xFFFFFFFF, 0x00487FB0, 0x003978C2, 0x001D56A4, 0xFFFFFFFF
     .word 0x004178AA, 0x0062A8DF, 0x002D74C8, 0x002064C6, 0x001851A0
     .word 0x003E7FC8, 0x00357BCC, 0x00458DD8, 0x001B61C2, 0x001F509B
     .word 0x001D54A7, 0x001E65CA, 0x001B61C2, 0x001C5EB4, 0x001B4F9C
     .word 0xFFFFFFFF, 0x001F59AD, 0x001F509A, 0x00184B9A, 0xFFFFFFFF
+    # cor 1: laranja (troca R <-> B)
+    .word 0xFFFFFFFF, 0x00B07F48, 0x00C27839, 0x00A4561D, 0xFFFFFFFF
+    .word 0x00AA7841, 0x00DFA862, 0x00C8742D, 0x00C66420, 0x00A05118
+    .word 0x00C87F3E, 0x00CC7B35, 0x00D88D45, 0x00C2611B, 0x009B501F
+    .word 0x00A7541D, 0x00CA651E, 0x00C2611B, 0x00B45E1C, 0x009C4F1B
+    .word 0xFFFFFFFF, 0x00AD591F, 0x009A501F, 0x009A4B18, 0xFFFFFFFF
+    # cor 2: verde (R=G, G=B, B=R)
+    .word 0xFFFFFFFF, 0x007FB048, 0x0078C239, 0x0056A41D, 0xFFFFFFFF
+    .word 0x0078AA41, 0x00A8DF62, 0x0074C82D, 0x0064C620, 0x0051A018
+    .word 0x007FC83E, 0x007BCC35, 0x008DD845, 0x0061C21B, 0x00509B1F
+    .word 0x0054A71D, 0x0065CA1E, 0x0061C21B, 0x005EB41C, 0x004F9C1B
+    .word 0xFFFFFFFF, 0x0059AD1F, 0x00509A1F, 0x004B9A18, 0xFFFFFFFF
+    # cor 3: rosa (R=B, G=R, B=G)
+    .word 0xFFFFFFFF, 0x00B0487F, 0x00C23978, 0x00A41D56, 0xFFFFFFFF
+    .word 0x00AA4178, 0x00DF62A8, 0x00C82D74, 0x00C62064, 0x00A01851
+    .word 0x00C83E7F, 0x00CC357B, 0x00D8458D, 0x00C21B61, 0x009B1F50
+    .word 0x00A71D54, 0x00CA1E65, 0x00C21B61, 0x00B41C5E, 0x009C1B4F
+    .word 0xFFFFFFFF, 0x00AD1F59, 0x009A1F50, 0x009A184B, 0xFFFFFFFF
