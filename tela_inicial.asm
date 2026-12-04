@@ -106,10 +106,10 @@ ti_limpar:
     addiu $a2, $zero, 60
     li    $a3, 0x00020406
     jal   desenhar_sprite_escala
-    la    $a0, sprite_cachorro     # escala 3, 6 x 6
-    addiu $a1, $zero, 23
-    addiu $a2, $zero, 54
-    li    $a3, 0x00030606
+    la    $a0, sprite_cachorro     # escala 2, 6 x 5 (mesma do jogador)
+    addiu $a1, $zero, 25
+    addiu $a2, $zero, 62
+    li    $a3, 0x00020605
     jal   desenhar_sprite_escala
     la    $a0, sprite_barril       # escala 2, 5 x 5
     addiu $a1, $zero, 46

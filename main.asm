@@ -46,6 +46,7 @@
 .eqv JOG_Y0       117        # piso da linha 123 - JOG_A
 .eqv JOG_X_MAX    60         # 64 - JOG_L
 .eqv JOG_Y_MAX    122        # 128 - JOG_A
+.eqv PISO_BASE    115        # pes abaixo desta linha = na plataforma de baixo (solida)
 # Dois pulos, ambos no ESPACO. As plataformas sao "de mao unica":
 # atravessa subindo, pousa caindo.
 # Pulo curto (fora das areas): 1 linha/quadro por 6 quadros + 4 parado =
@@ -63,9 +64,9 @@
 # O Caco (cachorro) fica sentado na plataforma pequena do topo (linha 20,
 # x 19..33). Encostar nele = vitoria. Chega-se la pela escada x 15..18.
 .eqv CAO_X        27
-.eqv CAO_Y        14         # piso da linha 20 - CAO_A
+.eqv CAO_Y        15         # piso da linha 20 - CAO_A
 .eqv CAO_L        6          # sprite_cachorro.asm
-.eqv CAO_A        6
+.eqv CAO_A        5
 .eqv JOG_PIX_COLISAO 20      # so as 5 primeiras linhas do sprite batem (sapatos nao)
 
 # ---------------- cores e tempo ----------------
@@ -797,6 +798,30 @@ nc_fim:
     addiu $sp, $sp, 4
     jr    $ra
 
+# solidar_base: a plataforma de baixo e solida (nao ha nada embaixo
+# dela para onde atravessar). Se o corpo estiver dentro dela, empurra
+# o jogador para cima ate ficar em cima do chao.
+solidar_base:
+    addiu $sp, $sp, -8
+    sw    $ra, 4($sp)
+    addiu $t0, $s3, JOG_A          # linha dos pes
+    slti  $t0, $t0, PISO_BASE
+    bne   $t0, $zero, sb_fim       # longe da base: nada a fazer
+    addiu $t0, $zero, 10           # no maximo 10 linhas
+    sw    $t0, 0($sp)
+sb_loop:
+    jal   jog_colide
+    beq   $v0, $zero, sb_fim
+    addiu $s3, $s3, -1
+    lw    $t0, 0($sp)
+    addiu $t0, $t0, -1
+    sw    $t0, 0($sp)
+    bne   $t0, $zero, sb_loop
+sb_fim:
+    lw    $ra, 4($sp)
+    addiu $sp, $sp, 8
+    jr    $ra
+
 # tentar_mover($a0 = dx): anda na horizontal. Se bater em um degrau de
 # 1 unidade sobe nele; se for parede, desfaz o movimento.
 tentar_mover:
@@ -999,6 +1024,7 @@ aj_lateral:
 aj_gravidade:
     # Cai ate 2 linhas por quadro; pousa quando tem chao embaixo e o
     # corpo ja saiu de dentro das plataformas.
+    jal   solidar_base
     jal   no_chao
     beq   $v0, $zero, aj_cair
     sw    $zero, jog_vx            # esta no chao
@@ -1014,6 +1040,27 @@ aj_limite_queda:
     slti  $t0, $s3, JOG_Y_MAX_MAIS1
     bne   $t0, $zero, aj_mover_ar
     addiu $s3, $zero, JOG_Y_MAX
+    jal   solidar_base
+
+    # Caindo: o passo lateral nao pode enfiar o corpo no chao (ex.: pousar
+    # ao lado de um degrau). Dentro do chao no_chao nunca pousa e o
+    # jogador atravessaria a plataforma. Se isso acontecer, desfaz o x.
+    jal   jog_colide
+    bne   $v0, $zero, aj_mover_ar  # ja estava dentro: segue como antes
+    addu  $s5, $s2, $zero          # x antes do passo lateral
+    lw    $t0, jog_vx
+    addu  $s2, $s2, $t0
+    bgez  $s2, aj_queda_dir
+    addu  $s2, $zero, $zero
+aj_queda_dir:
+    slti  $t0, $s2, JOG_X_MAX_MAIS1
+    bne   $t0, $zero, aj_queda_colide
+    addiu $s2, $zero, JOG_X_MAX
+aj_queda_colide:
+    jal   jog_colide
+    beq   $v0, $zero, aj_salvar
+    addu  $s2, $s5, $zero          # bateu: fica no x anterior
+    j     aj_salvar
 
 aj_mover_ar:
     # No ar anda livremente (sem bater nas plataformas), so nas bordas.
