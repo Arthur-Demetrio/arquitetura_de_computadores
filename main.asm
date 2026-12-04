@@ -33,6 +33,11 @@
 .eqv X_FINAL      10         # ...e ao canto esquerdo: some e renasce
 .eqv APOIO_MIN    3          # unidades de chao necessarias: (BARRIL_L+1)/2
 .eqv ATRASO_RENASCER 15      # ciclos ate o barril reaparecer no spawn
+# Cores do barril: sprite_barril.asm tem NUM_CORES versoes do sprite em
+# sequencia. Cada vez que o barril volta ao ponto inicial ele troca de cor.
+.eqv NUM_CORES    4
+.eqv BARRIL_BYTES 100        # BARRIL_L * BARRIL_A * 4 (tamanho de uma cor)
+.eqv CORES_BYTES  400        # NUM_CORES * BARRIL_BYTES (volta para a cor 0)
 
 # ---------------- jogador ----------------
 .eqv JOG_L        4          # largura do sprite (sprite_jogador.asm)
@@ -105,6 +110,7 @@ barris_y:          .word 0, 0, 0, 0, 0, 0
 barris_dir:        .word 0, 0, 0, 0, 0, 0
 barris_atraso:     .word 0, 0, 0, 0, 0, 0
 barris_ativo:      .word 0, 0, 0, 0, 0, 0
+barris_cor:        .word 0, 0, 0, 0, 0, 0   # deslocamento da cor no sprite (cor * BARRIL_BYTES)
 # Estado do ciclo anterior (para saber que area redesenhar).
 barris_ant_x:      .word 0, 0, 0, 0, 0, 0
 barris_ant_y:      .word 0, 0, 0, 0, 0, 0
@@ -278,6 +284,7 @@ reiniciar_barris:
     lw    $t1, ini_ativo($t0)
     sw    $t1, barris_ativo($t0)
     sw    $t1, barris_ant_ativo($t0)
+    sw    $zero, barris_cor($t0)   # toda partida comeca com a cor original
     addiu $t0, $t0, 4
     slti  $t1, $t0, NUM_BARRIS_X4
     bne   $t1, $zero, reiniciar_barris
@@ -519,7 +526,8 @@ cor_fim:
 # ---------------------------------------------------------------------
 # cor_barris($a0 = x, $a1 = y) -> $v0 = cor do pixel opaco de algum
 # barril ativo nessa unidade, ou TRANSPARENTE se nenhum cobre.
-# Usa somente $t0..$t7.
+# A cor vem da versao do sprite escolhida em barris_cor.
+# Usa somente $t0..$t8.
 # ---------------------------------------------------------------------
 cor_barris:
     addu  $t0, $zero, $zero        # indice do barril
@@ -541,6 +549,8 @@ cb_loop:
     mul   $t6, $t5, $t6
     addu  $t6, $t6, $t3
     sll   $t6, $t6, 2
+    lw    $t8, barris_cor($t1)     # pula para a versao da cor atual
+    addu  $t6, $t6, $t8
     lw    $v0, sprite_barril($t6)
     addiu $t7, $zero, TRANSPARENTE
     bne   $v0, $t7, cb_fim         # pixel opaco
@@ -1115,6 +1125,15 @@ checar_final:
 sumir_barril:
     sll   $t0, $s7, 2
     sw    $zero, barris_ativo($t0)
+    # Voltou ao ponto inicial: passa para a proxima cor (depois da
+    # ultima, volta para a primeira).
+    lw    $t1, barris_cor($t0)
+    addiu $t1, $t1, BARRIL_BYTES
+    slti  $t2, $t1, CORES_BYTES
+    bne   $t2, $zero, guardar_cor
+    addu  $t1, $zero, $zero
+guardar_cor:
+    sw    $t1, barris_cor($t0)
     addiu $t1, $zero, ATRASO_RENASCER
     sw    $t1, barris_atraso($t0)
     j     fim_atualizar_barril
